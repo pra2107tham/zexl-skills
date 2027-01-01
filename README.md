@@ -1,6 +1,6 @@
 # Zexl agent skills
 
-Agent skills for [Zexl](https://tryzexl.xyz), which shows engineering leads which OpenAI and Anthropic API spend did useful work and which was wasted. They work in Claude Code, Codex, Cursor and other tools that read skills.
+Agent skills for [Zexl](https://tryzexl.xyz), which finds the waste in your AI bill: the model calls you paid for that did no useful work. They work in Claude Code, Codex, Cursor and other tools that read skills.
 
 ## Install
 
@@ -12,9 +12,9 @@ npx skills add pra2107tham/zexl-skills
 
 | Skill | What it does |
 |---|---|
-| [zexl-find-wasted-spend](skills/zexl-find-wasted-spend) | Finds the spend that bought nothing (retries, loops, abandoned streams, cache misses, growing context, cut-off answers asked again), then traces it to your code and proposes a fix. |
+| [zexl-find-wasted-spend](skills/zexl-find-wasted-spend) | Finds the spend that bought nothing (retries, loops, requests paid for twice, abandoned streams, cache misses, growing context, cut-off answers asked again), then traces it to your code and proposes a fix. |
 
-They need a Zexl account (free during early access) and the Zexl MCP server:
+They need a Zexl account (the first 7 days are free, with everything on and no card: see [pricing](https://tryzexl.xyz/pricing)) and the Zexl MCP server:
 
 ```bash
 claude mcp add zexl -- uvx zexl-mcp
