@@ -1,6 +1,6 @@
 ---
 name: zexl-find-wasted-spend
-description: Finds which OpenAI and Anthropic API spend did no useful work (retries, agent loops, abandoned streams, cut-off answers asked for again, prompt cache misses, growing context) and says what to fix first, using the Zexl MCP server. Use when the user asks why their OpenAI or Anthropic bill is high, where their LLM spend is wasted, what to cut first, or why one day cost more, and wants this without logging prompt text.
+description: Finds which LLM API spend (OpenAI, Anthropic, Gemini, OpenRouter, Groq, Together AI, DeepSeek) did no useful work (retries, agent loops, requests paid for twice, abandoned streams, cut-off answers asked for again, prompt cache misses, growing context) and says what to fix first, using the Zexl MCP server. Use when the user asks why their AI or LLM API bill is high, where their LLM spend is wasted, what to cut first, or why one day cost more, and wants this without logging prompt text.
 ---
 
 # Find wasted LLM spend with Zexl
@@ -28,9 +28,9 @@ Call `zexl_status`.
 - **Not connected:** call `zexl_connect_start` with the project name and show the user the link
   and the code. When they say they approved, call `zexl_connect_finish` with the absolute path
   of the project's `.env` file. Never print the key or ask the user to paste it.
-- **Connected, but no calls yet:** call `zexl_setup_guide` (target `python`, or `claude-code`
-  to track Claude Code itself) and make the change it describes: add the `zexl` dependency
-  and `import zexl.auto` at the entry point, before the OpenAI or Anthropic client is created.
+- **Connected, but no calls yet:** call `zexl_setup_guide` and make the change it describes: add
+  the `zexl` dependency and `import zexl.auto` at the entry point, before the first model client is
+  created.
   Show the user the diff. Ask them to run the app once, then call `zexl_check_connection`.
   Waste findings need real traffic, so stop and tell the user to come back after a few days
   of normal use.
@@ -55,7 +55,8 @@ The waste categories are:
 | `loop` | An agent repeating the same step |
 | `abandoned` | A streamed answer closed before it finished |
 | `truncate_redo` | An answer cut off at the token limit and asked for again |
-| `cache_miss` | A repeated prompt prefix that did not hit the provider's prompt cache |
+| `paid_twice` | A request that was already answered, sent and paid for again within 20 hours |
+| `cache_miss` | A repeated prompt prefix that did not hit the provider's prompt cache (checked for OpenAI and Anthropic) |
 | `context_growth` | History growing on every step of a run |
 
 ## 5. Show the evidence for the top finding
@@ -67,12 +68,17 @@ failures or cut-off answers.
 ## 6. Find the code and propose the fix
 
 Search the codebase for the feature name. By default it is the `module.function` that made
-the call, or a label set with `zexl.feature("...")` or `zexl.run("...")`. Propose the smallest
-change that removes the waste, for example:
+the call, or a label set with `zexl.feature("...")` or `zexl.run("...")`.
+
+Call `zexl_findings` for the finding's id, then `zexl_remedy` with it. It returns the fix Zexl
+worked out from this feature's own calls, with the numbers behind it. Follow that brief. Where it
+has none, propose the smallest change that removes the waste, for example:
 
 - `retry`: add backoff and an idempotency check, or raise a client timeout that fires too early.
 - `loop`: add a step limit, or stop when the agent repeats the same tool call.
 - `truncate_redo`: raise `max_tokens` for that call, or ask for shorter output.
+- `paid_twice`: keep the finished answer and give it again, or mark each job done before the
+  queue can hand it over a second time. Leave features that repeat on purpose alone.
 - `cache_miss`: move changing content (dates, ids) after the stable prefix; on Anthropic add
   `cache_control` to the stable blocks.
 - `context_growth`: trim or summarise history, and wrap the work in `zexl.run()` so the run
@@ -93,9 +99,9 @@ the fix they approve.
 ## When something fails
 
 - A tool says the read key is missing or revoked: run step 2 again, or ask the user to create
-  a read key in the Zexl dashboard (Settings > API keys, "Read figures (MCP server)") and add
-  it with `claude mcp add zexl -e ZEXL_READ_KEY=<their key> -- uvx zexl-mcp`. The user types
-  the key; never ask for it in the chat.
+  a read key in the Zexl dashboard (Settings > API keys, "Read figures (MCP server, AI
+  assistants)") and add it with `claude mcp add zexl -e ZEXL_READ_KEY=<their key> -- uvx zexl-mcp`.
+  The user types the key; never ask for it in the chat.
 - Figures look empty: the dashboard's environment may not match the key. Try `environment`
   `all`.
 - A model shows $0: Zexl has no price for it. Tell the user to set one in Settings > Model
